@@ -1,0 +1,99 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: payment-service
+
+  # PostgreSQL
+  datasource:
+    url: jdbc:postgresql://localhost:5432/showtime_payment
+    username: postgres
+    password: 963270
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      pool-name: ShowTimePaymentPool
+
+  # JPA
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    open-in-view: false
+
+  # RabbitMQ
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /
+    listener:
+      simple:
+        acknowledge-mode: manual
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+          multiplier: 2.0
+          max-interval: 10000
+
+# Eureka
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka:eureka123@localhost:8761/eureka/
+    fetch-registry: true
+    register-with-eureka: true
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+    instance-id: ${spring.application.name}:${server.port}
+
+# Payment gateway configuration
+payment:
+  gateway:
+    # "mock" for development, "razorpay"/"stripe" for production
+    provider: mock
+    mock:
+      # Simulate success rate (0.0 to 1.0)
+      # 0.9 = 90% success, 0.1 = 10% failure
+      success-rate: 0.9
+      # Simulated processing delay (ms)
+      processing-delay-ms: 500
+    currency: INR
+    # Payment expiry window (minutes)
+    expiry-minutes: 15
+
+# RabbitMQ topology
+rabbitmq:
+  exchange: showtime.exchange
+  routing-keys:
+    payment-success: payment.success
+    payment-failed: payment.failed
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics
+  endpoint:
+    health:
+      show-details: always
+
+# Logging
+logging:
+  level:
+    com.showtime.payment: DEBUG
+    org.springframework.amqp: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
